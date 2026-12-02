@@ -208,20 +208,33 @@ html { scroll-padding-top:0; }
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
 }
 .photo-viewer::backdrop {background:#211c1d;}
-.viewer-scroll {height:100%; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;}
-.viewer-stage {position:relative; height:100%; isolation:isolate; touch-action:pan-y;}
+.viewer-scroll {position:relative; height:100%; overflow:clip;}
+.viewer-stage,.viewer-sheet {transition:transform 360ms cubic-bezier(.22,.78,.22,1);}
+.viewer-sheet {position:absolute; inset:0; overflow-y:auto; overscroll-behavior:contain; transform:translateY(100%); background:#211c1d;}
+.photo-viewer[data-sheet] .viewer-stage {transform:translateY(-100%);}
+.photo-viewer[data-sheet] .viewer-sheet {transform:translateY(0);}
+.photo-viewer.zooming .viewer-stage,.photo-viewer.zooming .viewer-sheet {transition:none;}
+.viewer-zoom {position:absolute; z-index:1; pointer-events:none; transform-origin:center; object-fit:contain;}
+.viewer-sheet h3 button {display:inline-flex; align-items:center; gap:.5em; padding:0; min-height:44px; background:none; border:0; font:inherit;}
+.viewer-sheet h3 button span {font-size:.8em; opacity:.65;}
+@media(prefers-reduced-motion:reduce) {
+  .viewer-stage,.viewer-sheet {transition:none;}
+}
+.viewer-stage {position:relative; height:100%; isolation:isolate; overflow:hidden; touch-action:none;}
 .viewer-stage img {display:block; width:100%; height:100%; object-fit:contain;}
 .photo-viewer button {cursor:pointer; touch-action:pan-y; color:inherit;}
 .photo-close,.photo-step,.viewer-all {
   position:absolute; z-index:1; display:grid; place-items:center; padding:0;
-  border:1px solid #ffffff45; border-radius:50%; background:#241e20bd;
+  border:0; background:transparent;
 }
-.photo-close {top:max(12px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); width:44px; height:44px; font:28px/1 Arial,sans-serif; z-index:2;}
-.photo-step {top:50%; transform:translateY(-50%); width:44px; height:44px;}
-.photo-step svg {width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.6;}
+.photo-close {border:1px solid #ffffff45; border-radius:50%; background:#241e20bd; top:max(12px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); width:44px; height:44px; font:28px/1 Arial,sans-serif; z-index:2;}
+.photo-step,.viewer-all {opacity:.58;}
+.photo-step:focus-visible,.viewer-all:focus-visible {opacity:1;}
+.photo-step {top:50%; transform:translateY(-50%); width:48px; height:56px;}
+.photo-step svg {width:42px; height:42px; fill:none; stroke:currentColor; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #0009);}
 .photo-prev {left:max(8px,env(safe-area-inset-left));}
 .photo-next {right:max(8px,env(safe-area-inset-right));}
-.viewer-all {bottom:max(12px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); border-radius:24px; min-height:44px; padding:0 18px; display:flex; gap:.65em; font-size:14px; white-space:nowrap;}
+.viewer-all {bottom:max(12px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); min-height:44px; padding:0 12px; display:flex; gap:.65em; font-size:13px; white-space:nowrap; text-shadow:0 1px 3px #000c;}
 .viewer-count {font-variant-numeric:tabular-nums;}
 .viewer-sheet {box-sizing:border-box; min-height:100%; max-width:980px; margin:auto; padding:64px 12px max(24px,env(safe-area-inset-bottom)); text-align:left;}
 .viewer-sheet h3 {margin:0 0 16px; color:inherit; font-size:18px;}
@@ -327,9 +340,9 @@ html.contact-open {overflow:hidden;}
       <img alt="" draggable="false">
       <button type="button" class="photo-step photo-prev" aria-label="이전 사진"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button>
       <button type="button" class="photo-step photo-next" aria-label="다음 사진"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
-      <button type="button" class="viewer-all"><span class="viewer-count" aria-live="polite" aria-atomic="true"></span><span>전체 사진 ↓</span></button>
+      <button type="button" class="viewer-all"><span class="viewer-count" aria-live="polite" aria-atomic="true"></span><span lang="en">All photos <span aria-hidden="true">↓</span></span></button>
     </div>
-    <div class="viewer-sheet"><h3>전체 사진</h3><div class="viewer-grid"></div></div>
+    <div class="viewer-sheet" inert><h3><button type="button" class="viewer-back" aria-label="현재 사진으로 돌아가기"><span aria-hidden="true">↑</span><bdi lang="en">All photos</bdi></button></h3><div class="viewer-grid"></div></div>
   </div>
 </dialog>
 <section class="gift" aria-labelledby="gift-title">
@@ -747,7 +760,14 @@ document.querySelector('#share').addEventListener('click', async () => {
   const viewer = document.querySelector('.photo-viewer');
   const stage = viewer.querySelector('.viewer-stage');
   const full = stage.querySelector('img');
-  const scroller = viewer.querySelector('.viewer-scroll');
+  const sheet = viewer.querySelector('.viewer-sheet');
+  const allButton = viewer.querySelector('.viewer-all');
+  const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
+  let zoomLayer;
+  let preview;
+  let swipe;
+  let wheelAt = 0;
+  let wheelClaimed = false;
   const grid = viewer.querySelector('.viewer-grid');
   const photos = Array.from(gallery.querySelectorAll('.marquee-photo'))
     .sort((a,b) => Number(a.dataset.photoNumber) - Number(b.dataset.photoNumber));
@@ -817,11 +837,7 @@ document.querySelector('#share').addEventListener('click', async () => {
     image.draggable = false;
     button.append(image);
     grid.append(button);
-    button.onclick = () => {
-      showPhoto(index);
-      scroller.scrollTop = 0;
-      viewer.querySelector('.viewer-all').focus({preventScroll:true});
-    };
+    button.onclick = () => expandThumb(index,image);
     return button;
   });
 
@@ -830,14 +846,85 @@ document.querySelector('#share').addEventListener('click', async () => {
     current = (index + photos.length) % photos.length;
     const photo = photos[current];
     full.alt = photo.querySelector('img').alt;
-    full.src = photo.dataset.full;
+    // Show the embedded preview immediately, even over a slow mobile connection.
+    full.src = photo.querySelector('img').src;
+    const original = new Image();
+    preview = original;
+    original.onload = () => {
+      if (preview === original && viewer.open) full.src = original.src;
+    };
+    original.src = photo.dataset.full;
     thumbs[current].setAttribute('aria-current','true');
     viewer.querySelector('.viewer-count').textContent = (current + 1) + ' / ' + photos.length;
   }
-  full.addEventListener('error', () => {
-    const thumb = photos[current].querySelector('img').src;
-    if (viewer.open && full.src !== thumb) full.src = thumb;
-  });
+  function clearZoom() {
+    for (const animation of sheet.getAnimations()) {
+      if (animation.id === 'thumbnail-backdrop') animation.cancel();
+    }
+    zoomLayer?.remove();
+    zoomLayer = null;
+    viewer.classList.remove('zooming');
+  }
+
+  function setSheet(open, focus = true) {
+    viewer.toggleAttribute('data-sheet',open);
+    stage.inert = open;
+    sheet.inert = !open;
+    if (focus) (open ? sheet.querySelector('.viewer-back') : allButton).focus({preventScroll:true});
+  }
+
+  function expandThumb(index, image) {
+    const tile = image.getBoundingClientRect();
+    clearZoom();
+    viewer.classList.add('zooming');
+    showPhoto(index);
+    setSheet(false);
+    // Read the resting stage after switching panels with their slide disabled.
+    const frame = stage.getBoundingClientRect();
+    if (reducedMotion.matches || !image.naturalWidth || !frame.width) {
+      clearZoom();
+      return;
+    }
+    const fit = Math.min(frame.width / image.naturalWidth, frame.height / image.naturalHeight);
+    const width = image.naturalWidth * fit;
+    const height = image.naturalHeight * fit;
+    const scale = Math.max(tile.width / width,tile.height / height);
+    const dx = tile.left + tile.width / 2 - frame.left - frame.width / 2;
+    const dy = tile.top + tile.height / 2 - frame.top - frame.height / 2;
+    const cropX = Math.max(0,(100 - 100 * tile.width / (width * scale)) / 2);
+    const cropY = Math.max(0,(100 - 100 * tile.height / (height * scale)) / 2);
+    const layer = image.cloneNode(false);
+    layer.className = 'viewer-zoom';
+    layer.setAttribute('aria-hidden','true');
+    Object.assign(layer.style,{
+      width:width + 'px', height:height + 'px',
+      left:(frame.width - width) / 2 + 'px', top:(frame.height - height) / 2 + 'px'
+    });
+    zoomLayer = layer;
+    viewer.append(layer);
+    const timing = {duration:450,easing:'cubic-bezier(.22,.72,.16,1)'};
+    sheet.animate([{transform:'none',opacity:1},{transform:'none',opacity:0}],
+      {id:'thumbnail-backdrop',duration:240,easing:'ease-out'});
+    full.animate([{opacity:0,offset:0},{opacity:0,offset:.82},{opacity:1}],timing);
+    const animation = layer.animate([
+      {transform:'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')',
+       clipPath:'inset(' + cropY + '% ' + cropX + '%)'},
+      {transform:'none',clipPath:'inset(0% 0%)'}
+    ],timing);
+    animation.onfinish = () => { if (zoomLayer === layer) clearZoom(); };
+  }
+
+  function settleImage(from) {
+    full.style.transform = '';
+    if (from && !reducedMotion.matches) {
+      full.animate([{transform:from},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+    }
+  }
+  function step(direction) {
+    clearZoom();
+    showPhoto(current + direction);
+    settleImage('translateX(' + direction * 26 + 'px)');
+  }
   gallery.addEventListener('click',event => {
     const photo = event.target.closest('.marquee-photo');
     if (!photo) return;
@@ -846,43 +933,86 @@ document.querySelector('#share').addEventListener('click', async () => {
     viewer.showModal();
     document.documentElement.classList.add('photo-open');
     showPhoto(index);
-    scroller.scrollTop = 0;
+    setSheet(false,false);
+    sheet.scrollTop = 0;
   });
-  viewer.querySelector('.photo-prev').onclick = () => showPhoto(current - 1);
-  viewer.querySelector('.photo-next').onclick = () => showPhoto(current + 1);
+  viewer.querySelector('.photo-prev').onclick = () => step(-1);
+  viewer.querySelector('.photo-next').onclick = () => step(1);
   viewer.querySelector('.photo-close').onclick = () => viewer.close();
-  viewer.querySelector('.viewer-all').onclick = () => {
-    scroller.scrollTo({top:stage.offsetHeight, behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
-    thumbs[current].focus({preventScroll:true});
-  };
+  allButton.onclick = () => { clearZoom(); sheet.scrollTop = 0; setSheet(true); };
+  sheet.querySelector('.viewer-back').onclick = () => setSheet(false);
   viewer.addEventListener('keydown', event => {
-    if (scroller.scrollTop >= stage.offsetHeight / 2 || event.target.closest('.viewer-grid')) return;
+    if (stage.inert) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
-      showPhoto(current + (event.key === 'ArrowLeft' ? -1 : 1));
+      step(event.key === 'ArrowLeft' ? -1 : 1);
+    } else if (event.key === 'ArrowDown' || event.key === 'PageDown') {
+      event.preventDefault();
+      allButton.click();
     }
   });
 
-  let swipe;
+  function cancelSwipe() {
+    swipe = null;
+    settleImage(full.style.transform);
+  }
   stage.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
-    swipe = {id:event.pointerId, x:event.clientX, y:event.clientY};
+    clearZoom();
+    for (const animation of full.getAnimations()) animation.cancel();
+    swipe = {id:event.pointerId,x:event.clientX,y:event.clientY,axis:null};
     stage.setPointerCapture(event.pointerId);
+  });
+  stage.addEventListener('pointermove', event => {
+    if (swipe?.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    if (!swipe.axis && Math.max(Math.abs(dx),Math.abs(dy)) >= 5) {
+      swipe.axis = Math.abs(dx) > Math.abs(dy) ? 'X' : 'Y';
+    }
+    if (swipe.axis && !reducedMotion.matches) {
+      const amount = swipe.axis === 'X' ? dx : dy;
+      full.style.transform = 'translate' + swipe.axis + '(' + Math.tanh(amount / 140) * 42 + 'px)';
+    }
   });
   stage.addEventListener('pointerup', event => {
     if (swipe?.id !== event.pointerId) return;
     const dx = event.clientX - swipe.x;
     const dy = event.clientY - swipe.y;
-    swipe = null;
-    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-      showPhoto(current + (dx < 0 ? 1 : -1));
-    }
+    const horizontal = swipe.axis ? swipe.axis === 'X' : Math.abs(dx) > Math.abs(dy);
+    cancelSwipe();
+    if (horizontal && Math.abs(dx) >= 26) step(dx < 0 ? 1 : -1);
+    else if (!horizontal && Math.abs(dy) >= 20) allButton.click();
   });
-  stage.addEventListener('lostpointercapture', () => { swipe = null; });
-  // Let single-finger vertical scrolling reach the contact sheet.
+  stage.addEventListener('lostpointercapture', event => {
+    if (event.pointerId === swipe?.id) cancelSwipe();
+  });
+
+  // Scroll within long grids; a fresh outward swipe at either edge returns to the photo.
+  let pull;
+  sheet.addEventListener('touchstart',event => {
+    const first = event.touches[0];
+    pull = event.touches.length === 1 ? {
+      x:first.clientX, y:first.clientY, atTop:sheet.scrollTop <= 1,
+      atBottom:sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 1
+    } : null;
+  },{passive:true});
+  sheet.addEventListener('touchend',event => {
+    if (!pull) return;
+    const finger = event.changedTouches[0];
+    const dy = finger.clientY - pull.y;
+    const beyondEdge = (dy > 0 && pull.atTop) || (dy < 0 && pull.atBottom);
+    if (beyondEdge && Math.abs(dy) >= 20 && Math.abs(dy) > Math.abs(finger.clientX - pull.x)) {
+      if (event.cancelable) event.preventDefault();
+      setSheet(false);
+    }
+    pull = null;
+  },{passive:false});
+  sheet.addEventListener('touchcancel',() => { pull = null; });
   function blockPinch(event) {
     if (event.touches.length > 1) {
-      swipe = null;
+      cancelSwipe();
+      pull = null;
       event.preventDefault();
     }
   }
@@ -893,10 +1023,26 @@ document.querySelector('#share').addEventListener('click', async () => {
     viewer.addEventListener(type,event => event.preventDefault(),{passive:false});
   }
   viewer.addEventListener('wheel',event => {
-    if (event.ctrlKey) event.preventDefault();
+    if (event.ctrlKey) { event.preventDefault(); return; }
+    if (!event.deltaY || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+    const now = performance.now();
+    if (now - wheelAt > 170) wheelClaimed = false;
+    wheelAt = now;
+    if (wheelClaimed) { event.preventDefault(); return; }
+    if ((!stage.inert && event.deltaY > 0) || (stage.inert && sheet.scrollTop <= 1 && event.deltaY < 0)) {
+      event.preventDefault();
+      wheelClaimed = true;
+      if (stage.inert) setSheet(false);
+      else allButton.click();
+    }
   },{passive:false});
   viewer.addEventListener('close',() => {
-    swipe = null;
+    swipe = pull = preview = null;
+    wheelClaimed = false;
+    clearZoom();
+    full.style.transform = '';
+    for (const animation of full.getAnimations()) animation.cancel();
+    setSheet(false,false);
     document.documentElement.classList.remove('photo-open');
     full.removeAttribute('src');
   });
