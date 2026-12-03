@@ -161,11 +161,7 @@ html { scroll-padding-top:0; }
 }
 @media (max-height:500px) and (orientation:landscape) {
   .cover-picture.is-painted #envelope-photo {visibility:hidden;}
-  #envelope-scene {
-    --edge:0%;
-    -webkit-mask-image:linear-gradient(to right,transparent,#000 var(--edge),#000 calc(100% - var(--edge)),transparent);
-    mask-image:linear-gradient(to right,transparent,#000 var(--edge),#000 calc(100% - var(--edge)),transparent);
-  }
+
 }
 @media (max-width:360px) {
   .families {min-width:0;max-width:100%;}
@@ -504,7 +500,6 @@ function setupEnvelope() {
     g.restore();
   }
   const portrait = matchMedia('(orientation:portrait) and (max-width:800px)');
-  const shortLandscape = matchMedia('(orientation:landscape) and (max-height:500px)');
   function paint() {
     frame = 0;
     if (!ready || motion.matches) return;
@@ -513,25 +508,17 @@ function setupEnvelope() {
     const top = parseFloat(getComputedStyle(stage).top);
     const progress = Math.min(1, Math.max(0, (top - track.getBoundingClientRect().top) / travel));
     const headroom = 128;
-    const framingProgress = Math.min(1,progress / .67);
-    const reframe = shortLandscape.matches ? framingProgress * framingProgress * (3 - 2 * framingProgress) : 0;
     if (!portrait.matches) {
       const box = canvas.parentElement;
       const w = box.clientWidth, h = box.clientHeight;
-      const coverFit = Math.max(w / 768, h / 512);
-      // Begin edge-to-edge. Ease out to include the raised flap as it opens.
-      const openFit = Math.min(coverFit, h / 560);
-      const fit = coverFit + (openFit - coverFit) * reframe;
-      const closedY = (h - 512 * coverFit) * .42;
-      const openY = h / 2 - 172 * openFit;
-      const photoTop = closedY + (openY - closedY) * reframe;
-      canvas.style.setProperty('--edge', (8 * reframe) + '%');
+      const fit = Math.max(w / 768, h / 512);
+      const photoTop = (h - 512 * fit) * .42;
       canvas.style.width = (768 * fit) + 'px';
       canvas.style.height = (640 * fit) + 'px';
-      canvas.style.left = ((w - 768 * fit) * (.63 - .13 * reframe)) + 'px';
+      canvas.style.left = ((w - 768 * fit) * .63) + 'px';
       canvas.style.top = (photoTop - headroom * fit) + 'px';
     } else if (canvas.style.width) {
-      for (const key of ['width','height','left','top','--edge']) canvas.style.removeProperty(key);
+      for (const key of ['width','height','left','top']) canvas.style.removeProperty(key);
     }
     const scale = canvas.width / 768;
     const rasterHeight = Math.round((512 + headroom) * scale);
@@ -541,9 +528,9 @@ function setupEnvelope() {
     g.setTransform(scale, 0, 0, scale, 0, headroom * scale);
     g.clearRect(0, -headroom, 768, 512 + headroom);
     g.drawImage(photo, 0, 0, 768, 512);
-    if (portrait.matches || reframe > 0) {
+    if (portrait.matches) {
       // Feather the photograph into the linen before painting the raised flap.
-      const blend = g.createLinearGradient(0,0,0,62 * (portrait.matches ? 1 : reframe));
+      const blend = g.createLinearGradient(0,0,0,62);
       blend.addColorStop(0,'transparent');
       blend.addColorStop(1,'black');
       g.save();
@@ -654,10 +641,8 @@ function setupEnvelope() {
   }
   addEventListener('resize',layoutChanged);
   if (window.ResizeObserver) new ResizeObserver(layoutChanged).observe(stage);
-  for (const query of [portrait,shortLandscape]) {
-    if (query.addEventListener) query.addEventListener('change',layoutChanged);
-    else query.addListener(layoutChanged);
-  }
+  if (portrait.addEventListener) portrait.addEventListener('change',layoutChanged);
+  else portrait.addListener(layoutChanged);
   addEventListener('pageshow',update);
   if (motion.addEventListener) motion.addEventListener('change',syncMode);
   else motion.addListener(syncMode);
