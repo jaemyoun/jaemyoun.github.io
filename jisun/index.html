@@ -103,6 +103,7 @@ html { scroll-padding-top:0; }
 #share { column-gap:0.33em; }
 .closing-heart { margin:18px 0 0; font-size:1.2rem; line-height:1; }
 #date .calendar-time { margin:22px 0 18px; }
+#date .calendar-time time, #date .count-note {font:400 16px/1.65 var(--serif);}
 .copy-address { vertical-align:middle; border:0; min-width:40px; }
 .copy-icons { display:inline-grid; place-items:center; }
 .copy-icons svg { grid-area:1/1; width:19px; height:21px; transition:transform .38s cubic-bezier(.24,1.5,.42,1),opacity .18s; }
@@ -215,13 +216,13 @@ html { scroll-padding-top:0; }
 .photo-viewer {
   position:fixed; inset:0; width:100%; height:100%; height:100dvh;
   max-width:none; max-height:none; margin:0; padding:0; border:0;
-  overflow:hidden; background:#211c1d; color:#fff; touch-action:pan-y;
+  overflow:hidden; background:#fff; color:#513e46; touch-action:pan-y;
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
 }
-.photo-viewer::backdrop {background:#211c1d;}
+.photo-viewer::backdrop {background:#fff;}
 .viewer-scroll {position:relative; height:100%; overflow:clip;}
 .viewer-stage,.viewer-sheet {transition:transform 360ms cubic-bezier(.22,.78,.22,1);}
-.viewer-sheet {position:absolute; inset:0; overflow-y:auto; overscroll-behavior:contain; transform:translateY(100%); background:#211c1d;}
+.viewer-sheet {position:absolute; inset:0; overflow-y:auto; overscroll-behavior:contain; transform:translateY(100%); background:#fff;}
 .photo-viewer[data-sheet] .viewer-stage {transform:translateY(-100%);}
 .photo-viewer[data-sheet] .viewer-sheet {transform:translateY(0);}
 .photo-viewer.zooming .viewer-stage,.photo-viewer.zooming .viewer-sheet {transition:none;}
@@ -242,21 +243,45 @@ html { scroll-padding-top:0; }
 .photo-close,.photo-step,.viewer-all {opacity:.58;}
 .photo-close:focus-visible,.photo-step:focus-visible,.viewer-all:focus-visible {opacity:1;}
 .photo-step {top:50%; transform:translateY(-50%); width:48px; height:56px;}
-.photo-close svg,.photo-step svg {width:42px; height:42px; fill:none; stroke:currentColor; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #0009);}
+.photo-close svg,.photo-step svg {width:42px; height:42px; fill:none; stroke:currentColor; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 1px white) drop-shadow(0 1px 2px white);}
 .photo-prev {left:max(8px,env(safe-area-inset-left));}
 .photo-next {right:max(8px,env(safe-area-inset-right));}
-.viewer-all {bottom:max(12px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); min-height:44px; padding:0 12px; display:flex; gap:.65em; font-size:13px; white-space:nowrap; text-shadow:0 1px 3px #000c;}
+.viewer-all {bottom:max(12px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); min-height:44px; padding:0 12px; display:flex; gap:.65em; font-size:13px; white-space:nowrap; text-shadow:0 0 2px white,0 1px 3px white;}
 .viewer-count {font-variant-numeric:tabular-nums;}
 .viewer-sheet {box-sizing:border-box; min-height:100%; max-width:980px; margin:auto; padding:64px 12px max(24px,env(safe-area-inset-bottom)); text-align:left;}
 .viewer-sheet h3 {margin:0 0 16px; color:inherit; font-size:18px;}
 .viewer-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px;}
 @media(min-width:480px) {.viewer-grid {grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(min-width:768px) {.viewer-grid {grid-template-columns:repeat(5,minmax(0,1fr));}}
-.viewer-grid button {position:relative; display:block; aspect-ratio:3/4; overflow:hidden; border:0; padding:0; background:#393233;}
+.viewer-grid button {position:relative; display:block; aspect-ratio:3/4; overflow:hidden; border:0; padding:0; background:#fff;}
 .viewer-grid button[aria-current="true"]::after {content:""; position:absolute; inset:3px; border:2px solid white; box-shadow:0 0 0 1px #211c1d66; pointer-events:none;}
 .viewer-grid img {display:block; width:100%; height:100%; object-fit:contain;}
-.photo-viewer button:focus-visible {outline:2px solid white; outline-offset:-3px;}
+.photo-viewer button:focus-visible {outline:2px solid #92596e; outline-offset:-3px;}
 html.photo-open {overflow:hidden;}
+
+/* Three staggered petals drift down the margins while the viewer is open. */
+.gallery-petals {position:absolute;inset:0;overflow:hidden;z-index:1;pointer-events:none;}
+.gallery-petals i {
+  position:absolute;left:var(--edge);top:-16px;width:9px;height:15px;
+  border-radius:80% 14% 70% 36%;background:linear-gradient(135deg,#ffe5eb,#e8a7bc);
+  opacity:0;
+}
+.gallery-petals i:nth-child(1) {--edge:3%;--drift:13px;--phase:-1s;}
+.gallery-petals i:nth-child(2) {--edge:94%;--drift:-15px;--phase:-4s;}
+.gallery-petals i:nth-child(3) {--edge:8%;--drift:-10px;--phase:-7s;width:7px;height:12px;}
+@media (prefers-reduced-motion:no-preference) {
+  .photo-viewer[open] .gallery-petals i {
+    animation:gallery-petal-fall 9s linear var(--phase) infinite;
+  }
+}
+@keyframes gallery-petal-fall {
+  0% {opacity:0;transform:translate(0,0) rotate(-24deg);}
+  10% {opacity:.78;}
+  35% {transform:translate(var(--drift),35vh) rotate(58deg);}
+  65% {transform:translate(0,65vh) rotate(118deg);}
+  87% {opacity:.65;}
+  100% {opacity:0;transform:translate(var(--drift),calc(100vh + 18px)) rotate(180deg);}
+}
 .marquee-row {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;}
 .marquee-row.held .marquee-track {animation-play-state:paused;}
 .marquee-controls {display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin:16px auto 0;}
@@ -278,12 +303,12 @@ html.photo-open {overflow:hidden;}
 .contact-trigger,.contact-icons a {display:inline-flex;align-items:center;justify-content:center;border:1px solid #dbcbd0;background:#fff;color:var(--gold);}
 .contact-trigger {gap:8px;min-height:44px;padding:8px 26px;margin:22px auto 0;border-radius:4px;}
 .contact-trigger svg,.contact-icons svg {width:18px;height:18px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;}
-.contact-dialog {width:min(420px,calc(100% - 24px));max-height:85vh;max-height:85dvh;padding:0;border:1px solid var(--rule);border-radius:8px;color:var(--ink);background:#fffdfd;overscroll-behavior:contain;}
+.contact-dialog {font-family:var(--serif);width:min(420px,calc(100% - 24px));max-height:85vh;max-height:85dvh;padding:0;border:1px solid var(--rule);border-radius:8px;color:var(--ink);background:#fffdfd;overscroll-behavior:contain;}
 .contact-dialog::backdrop {background:#30252a66;}
 .contact-dialog header {position:sticky;top:0;z-index:1;background:#fffdfd;padding:17px 48px 12px;text-align:center;}
 .contact-dialog h2 {font-size:20px;}
 .contact-dialog form {position:absolute;right:6px;top:7px;}
-.contact-dialog form button {width:44px;height:44px;background:transparent;border:0;font:27px/1 sans-serif;}
+.contact-dialog form button {width:44px;height:44px;background:transparent;border:0;font:27px/1 var(--serif);}
 .contact-body {padding:0 18px 18px;}
 .contact-body h3 {margin:16px 0 4px;padding-bottom:8px;border-bottom:1px solid var(--rule);font-size:16px;}
 .contact-person {display:grid;grid-template-columns:3.3em 1fr auto;gap:4px;align-items:center;min-height:50px;}
@@ -357,7 +382,7 @@ footer {position:relative; min-height:calc(15rem + env(safe-area-inset-bottom));
 <div class="families"><div class="family"><span><strong>이철희</strong> · <strong>김은숙</strong></span><span class="relation">의 아들</span><strong>재면</strong></div><div class="family"><span><strong>홍관석</strong> · <strong>고경화</strong></span><span class="relation">의 딸</span><strong>지선</strong></div></div>
 <button class="contact-trigger" type="button" aria-haspopup="dialog" aria-controls="family-contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg>연락하기</button>
 </section>
-<dialog id="family-contact" class="contact-dialog" aria-labelledby="contact-title"><header><h2 id="contact-title">연락하기</h2><form method="dialog"><button aria-label="연락처 닫기" autofocus>×</button></form></header><div class="contact-body"><h3>신랑 측</h3><div class="contact-person" data-name="이철희" data-phone="010-5401-7470"><small>아버지</small><strong>이철희</strong><div class="contact-icons"><a data-scheme="tel" aria-label="이철희에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="이철희에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div><div class="contact-person" data-name="김은숙" data-phone="010-9240-7470"><small>어머니</small><strong>김은숙</strong><div class="contact-icons"><a data-scheme="tel" aria-label="김은숙에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="김은숙에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div><div class="contact-person" data-name="이재면" data-phone="010-6408-7470"><small>신랑</small><strong>이재면</strong><div class="contact-icons"><a data-scheme="tel" aria-label="이재면에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="이재면에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div><h3>신부 측</h3><div class="contact-person" data-name="홍관석" data-phone="010-5309-7863"><small>아버지</small><strong>홍관석</strong><div class="contact-icons"><a data-scheme="tel" aria-label="홍관석에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="홍관석에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div><div class="contact-person" data-name="고경화" data-phone="010-3686-1368"><small>어머니</small><strong>고경화</strong><div class="contact-icons"><a data-scheme="tel" aria-label="고경화에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="고경화에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div><div class="contact-person" data-name="홍지선" data-phone="010-2929-7863"><small>신부</small><strong>홍지선</strong><div class="contact-icons"><a data-scheme="tel" aria-label="홍지선에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="홍지선에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div></div></dialog>
+<dialog id="family-contact" class="contact-dialog" aria-labelledby="contact-title"><header><h2 id="contact-title">연락하기</h2><form method="dialog"><button aria-label="연락처 닫기" autofocus>×</button></form></header><div class="contact-body"><h3>신랑 측</h3><div class="contact-person" data-name="이철희" data-packed="mXMFFSfO3un5i5up"><small>아버지</small><strong>이철희</strong><div class="contact-icons"><a data-scheme="tel" aria-label="이철희에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="이철희에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div><div class="contact-person" data-name="김은숙" data-packed="1rBYanoMHygwyNbm"><small>어머니</small><strong>김은숙</strong><div class="contact-icons"><a data-scheme="tel" aria-label="김은숙에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="김은숙에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div><div class="contact-person" data-name="이재면" data-packed="mnQEFiY43+r7jJqq"><small>신랑</small><strong>이재면</strong><div class="contact-icons"><a data-scheme="tel" aria-label="이재면에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="이재면에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div><h3>신부 측</h3><div class="contact-person" data-name="홍관석" data-packed="66ayS1VocBwrPc3b"><small>아버지</small><strong>홍관석</strong><div class="contact-icons"><a data-scheme="tel" aria-label="홍관석에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="홍관석에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div><div class="contact-person" data-name="고경화" data-packed="fR8gNsXV6veDr79N"><small>어머니</small><strong>고경화</strong><div class="contact-icons"><a data-scheme="tel" aria-label="고경화에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="고경화에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div><div class="contact-person" data-name="홍지선" data-packed="jQQQLTPK0Ojyn6+9"><small>신부</small><strong>홍지선</strong><div class="contact-icons"><a data-scheme="tel" aria-label="홍지선에게 전화" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 3-.5 2.4 5-2 2.2c1.5 3 3.3 4.9 6.5 6.4l2.2-2 4.8 2.4-.4 3c-.3 1.6-1.7 2.3-3.4 2C10 20 4 14 2.8 6.5 2.4 4.8 3.4 3.4 5 3Z"/></svg></a><a data-scheme="sms" aria-label="홍지선에게 문자" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a></div></div></div></dialog>
 <div class="info"><div class="details">
 <section id="date"><p class="eyebrow" lang="en">Save the date</p><h2>예식 일시</h2>
 <table class="mini-cal"><caption>March 2027</caption><thead><tr><th scope="col">일</th><th scope="col">월</th><th scope="col">화</th><th scope="col">수</th><th scope="col">목</th><th scope="col">금</th><th scope="col">토</th></tr></thead><tbody><tr><td></td><td class="holiday">1</td><td>2</td><td>3</td><td>4</td><td>5</td><td><span aria-label="6일 결혼식">6</span></td></tr><tr><td class="holiday">7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr><tr><td class="holiday">14</td><td>15</td><td>16</td><td>17</td><td>18</td><td>19</td><td>20</td></tr><tr><td class="holiday">21</td><td>22</td><td>23</td><td>24</td><td>25</td><td>26</td><td>27</td></tr><tr><td class="holiday">28</td><td>29</td><td>30</td><td>31</td><td></td><td></td><td></td></tr></tbody></table>
@@ -408,13 +433,14 @@ footer {position:relative; min-height:calc(15rem + env(safe-area-inset-bottom));
     </div>
     <div class="viewer-sheet" inert><h3><span class="viewer-grid-title" lang="en">All photos</span><button type="button" class="viewer-back" aria-label="현재 사진으로 돌아가기"><span aria-hidden="true">↑</span><bdi lang="en">All photos</bdi></button></h3><div class="viewer-grid"></div></div>
   </div>
+  <div class="gallery-petals" aria-hidden="true"><i></i><i></i><i></i></div>
 </dialog>
 <section id="gifts" class="gift" aria-labelledby="gift-title">
   <p class="eyebrow" lang="en">Send Your Blessings</p>
   <h2 id="gift-title">마음 전하실 곳</h2>
   <p>참석이 어려우신 분들을 위해<br>계좌번호를 안내해 드립니다.<br>축하해 주시는 마음에 감사드립니다.</p>
-<details class="gift-card"><summary>신랑 측 계좌번호</summary><div class="gift-row"><div><span class="gift-role">아버지</span> <strong>이철희</strong><div class="gift-account">한국은행 <span>123-123-123456</span></div></div><button type="button" class="action gift-copy" aria-label="이철희 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="이철희 계좌번호" value="한국은행 123-123-123456" readonly hidden></div><div class="gift-row"><div><span class="gift-role">어머니</span> <strong>김은숙</strong><div class="gift-account">한국은행 <span>123-123-123456</span></div></div><button type="button" class="action gift-copy" aria-label="김은숙 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="김은숙 계좌번호" value="한국은행 123-123-123456" readonly hidden></div><div class="gift-row"><div><span class="gift-role">신랑</span> <strong>이재면</strong><div class="gift-account">신한은행 <span>110-162-207615</span></div></div><button type="button" class="action gift-copy" aria-label="이재면 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="이재면 계좌번호" value="신한은행 110-162-207615" readonly hidden></div></details>
-<details class="gift-card"><summary>신부 측 계좌번호</summary><div class="gift-row"><div><span class="gift-role">아버지</span> <strong>홍관석</strong><div class="gift-account">한국은행 <span>123-123-123456</span></div></div><button type="button" class="action gift-copy" aria-label="홍관석 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="홍관석 계좌번호" value="한국은행 123-123-123456" readonly hidden></div><div class="gift-row"><div><span class="gift-role">어머니</span> <strong>고경화</strong><div class="gift-account">한국은행 <span>123-123-123456</span></div></div><button type="button" class="action gift-copy" aria-label="고경화 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="고경화 계좌번호" value="한국은행 123-123-123456" readonly hidden></div><div class="gift-row"><div><span class="gift-role">신부</span> <strong>홍지선</strong><div class="gift-account">우리은행 <span>1002-142-496925</span></div></div><button type="button" class="action gift-copy" aria-label="홍지선 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="홍지선 계좌번호" value="우리은행 1002-142-496925" readonly hidden></div></details>
+<details class="gift-card"><summary>신랑 측 계좌번호</summary><div class="gift-row"><div><span class="gift-role">아버지</span> <strong>이철희</strong><div class="gift-account">한국은행 <span data-packed="zZysvERUZGkAECAt3Oz8"></span></div></div><button type="button" class="action gift-copy" aria-label="이철희 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="이철희 계좌번호" readonly hidden></div><div class="gift-row"><div><span class="gift-role">어머니</span> <strong>김은숙</strong><div class="gift-account">한국은행 <span data-packed="lkVXZXMdLyDP2evki5Wn"></span></div></div><button type="button" class="action gift-copy" aria-label="김은숙 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="김은숙 계좌번호" readonly hidden></div><div class="gift-row"><div><span class="gift-role">신랑</span> <strong>이재면</strong><div class="gift-account">신한은행 <span data-packed="IMjd7f2Jmrq0Q1V+cgAR"></span></div></div><button type="button" class="action gift-copy" aria-label="이재면 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="이재면 계좌번호" readonly hidden></div></details>
+<details class="gift-card"><summary>신부 측 계좌번호</summary><div class="gift-row"><div><span class="gift-role">아버지</span> <strong>홍관석</strong><div class="gift-account">한국은행 <span data-packed="oEtZb3kLGTo1x9X+8YOR"></span></div></div><button type="button" class="action gift-copy" aria-label="홍관석 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="홍관석 계좌번호" readonly hidden></div><div class="gift-row"><div><span class="gift-role">어머니</span> <strong>고경화</strong><div class="gift-account">한국은행 <span data-packed="RBcly93v/ZaZq7laVWd1"></span></div></div><button type="button" class="action gift-copy" aria-label="고경화 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="고경화 계좌번호" readonly hidden></div><div class="gift-row"><div><span class="gift-role">신부</span> <strong>홍지선</strong><div class="gift-account">우리은행 <span data-packed="UAsfJT3D3fX1gpS5sUJRYQ=="></span></div></div><button type="button" class="action gift-copy" aria-label="홍지선 계좌번호 복사" title="계좌번호 복사"><span class="copy-icons"><svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/><path d="M10 2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M16 2v5h5"/></svg><svg class="check" viewBox="0 0 24 26" aria-hidden="true"><path d="m4 13 5 5L21 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><input class="manual" aria-label="홍지선 계좌번호" readonly hidden></div></details>
 </section>
 </main>
 <footer><p class="signature" lang="en">Jaemyoun &amp; Jisun</p><button class="action" type="button" id="share"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg> 청첩장 공유하기</button><input id="manual-url" class="manual" aria-label="공유할 청첩장 링크" value="https://jaemyoun.com/jisun/" readonly hidden><p class="closing-heart" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#c54950" aria-hidden="true"><path d="M12 21 3.5 12.7C-2.1 7.1 5.8-.9 12 5.6 18.2-.9 26.1 7.1 20.5 12.7Z"/></svg></p><span id="page-end" aria-hidden="true"></span></footer>
@@ -663,11 +689,38 @@ setupEnvelope();
 const statusBox=document.querySelector('.toast');
 let timeout;
 function announce(text){clearTimeout(timeout);statusBox.textContent=text;timeout=setTimeout(()=>statusBox.textContent='',3200)}
+// Restore a packed value only when its contact dialog or account panel is opened.
+function unpackNumber(packed) {
+  const bytes = atob(packed);
+  const key = bytes.charCodeAt(0);
+  let value = '';
+  for (let i = 0; i < bytes.length - 1; i++) {
+    const byte = bytes.charCodeAt(bytes.length - 1 - i);
+    value += String.fromCharCode(byte ^ ((key + i * 17) & 255));
+  }
+  return value;
+}
+
+function setGiftNumbers(card, visible) {
+  for (const row of card.querySelectorAll('.gift-row')) {
+    const account = row.querySelector('.gift-account');
+    const number = account.querySelector('[data-packed]');
+    number.textContent = visible ? unpackNumber(number.dataset.packed) : '';
+    const field = row.querySelector('.manual');
+    field.value = visible ? account.textContent.trim() : '';
+    if (!visible) field.hidden = true;
+  }
+}
+
 document.querySelectorAll('.gift-card').forEach(card => {
   const summary = card.querySelector('summary');
   let animation;
   let expanding;
+  card.addEventListener('toggle', () => {
+    if (!card.open) setGiftNumbers(card, false);
+  });
   summary.addEventListener('click', event => {
+    if (!card.open) setGiftNumbers(card, true);
     if (!card.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       animation?.cancel();
       animation = null;
@@ -1145,19 +1198,30 @@ document.querySelector('#share').addEventListener('click', async () => {
 </script><script>
 (() => {
   const panel = document.getElementById('family-contact');
-  for (const row of panel.querySelectorAll('[data-phone]')) {
-    const number = row.dataset.phone.replace(/[\s-]/g,'');
-    if (!number) continue;
-    for (const link of row.querySelectorAll('[data-scheme]')) {
-      link.href = link.dataset.scheme + ':' + number;
-      link.removeAttribute('aria-disabled');
+  function setContactLinks(visible) {
+    for (const row of panel.querySelectorAll('.contact-person')) {
+      const number = visible ? unpackNumber(row.dataset.packed) : '';
+      for (const link of row.querySelectorAll('[data-scheme]')) {
+        if (visible) {
+          link.href = link.dataset.scheme + ':' + number;
+          link.removeAttribute('aria-disabled');
+        } else {
+          link.removeAttribute('href');
+          link.setAttribute('aria-disabled', 'true');
+        }
+      }
     }
   }
   document.querySelector('.contact-trigger').addEventListener('click', () => {
+    setContactLinks(true);
     panel.showModal();
     document.documentElement.classList.add('contact-open');
   });
-  panel.addEventListener('close', () => document.documentElement.classList.remove('contact-open'));
+  panel.addEventListener('close', () => {
+    if (panel.open) return;
+    setContactLinks(false);
+    document.documentElement.classList.remove('contact-open');
+  });
 })();
 </script><script>
 (() => {
